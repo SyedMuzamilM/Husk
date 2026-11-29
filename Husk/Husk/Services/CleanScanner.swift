@@ -167,11 +167,27 @@ actor CleanScanner {
 
     static func ownerBundleID(for path: String) -> String? {
         if let rule = AIStorageCatalog.cacheRule(for: path) { return rule.ownerBundleID }
-        let name = URL(fileURLWithPath: path).lastPathComponent
-        if name.hasPrefix("com.") || name.hasPrefix("org.") { return name }
-        let owners = ["Chrome": "com.google.Chrome", "Firefox": "org.mozilla.firefox", "Cursor": "com.todesktop.230313mzl4w4u92",
-                      "Claude": "com.anthropic.claudefordesktop", "Code": "com.microsoft.VSCode", "BraveSoftware": "com.brave.Browser"]
-        return owners.first { path.split(separator: "/").contains(Substring($0.key)) }?.value
+        let normalized = URL(fileURLWithPath: path).standardizedFileURL.path
+        let lower = normalized.lowercased()
+        let isLibraryPath = lower.contains("/library/caches/")
+            || lower.contains("/library/application support/")
+            || lower.contains("/library/logs/")
+        guard isLibraryPath else { return nil }
+        let name = URL(fileURLWithPath: normalized).lastPathComponent
+        if (name.hasPrefix("com.") || name.hasPrefix("org."))
+            && !name.hasSuffix(".log") && !name.hasSuffix(".plist") {
+            return name
+        }
+        let scopedOwners: [(String, String)] = [
+            ("/library/caches/google/chrome", "com.google.Chrome"),
+            ("/library/caches/firefox", "org.mozilla.firefox"),
+            ("/library/caches/bravesoftware", "com.brave.Browser"),
+            ("/library/application support/cursor", "com.todesktop.230313mzl4w4u92"),
+            ("/library/application support/claude", "com.anthropic.claudefordesktop"),
+            ("/library/application support/code", "com.microsoft.VSCode"),
+            ("/library/caches/zed", "dev.zed.Zed")
+        ]
+        return scopedOwners.first { lower.contains($0.0) }?.1
     }
 
     /// Groups items by category and sorts them.

@@ -40,6 +40,7 @@ struct ContentView: View {
         .ignoresSafeArea(edges: .top)
         .environment(permissions)
         .focusedSceneValue(\.huskCleanModel, section == .clean && hasCompletedOnboarding ? cleanModel : nil)
+        .focusedSceneValue(\.huskSection, hasCompletedOnboarding ? $section : nil)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 permissions.refresh()

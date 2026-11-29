@@ -63,6 +63,22 @@ struct SafetyTests {
         #expect(TreemapLayout.squarify(nodes: [node], rect: bounds).first?.id ==
                 TreemapLayout.squarify(nodes: [node], rect: bounds).first?.id)
     }
+
+    @Test func ownerBundleIDOnlyMatchesLibraryLocations() {
+        let home = NSHomeDirectory()
+        #expect(CleanScanner.ownerBundleID(for: home + "/Code/my-app/.next") == nil)
+        #expect(CleanScanner.ownerBundleID(for: home + "/Projects/Claude/notes") == nil)
+        #expect(CleanScanner.ownerBundleID(for: home + "/Library/Application Support/Code/Cache") == "com.microsoft.VSCode")
+        #expect(CleanScanner.ownerBundleID(for: home + "/Library/Caches/Google/Chrome") == "com.google.Chrome")
+    }
+
+    @Test func zigProjectCacheRequiresBuildZigManifest() throws {
+        let fixture = try Fixture(); defer { fixture.clean() }
+        try FileManager.default.createDirectory(at: fixture.root.appendingPathComponent(".zig-cache"), withIntermediateDirectories: true)
+        #expect(ProjectArtifactService.discover(roots: [fixture.root.path]).isEmpty)
+        _ = try fixture.file("build.zig")
+        #expect(ProjectArtifactService.discover(roots: [fixture.root.path]).first?.kind == ".zig-cache")
+    }
 }
 
 struct CanonicalPathTests {

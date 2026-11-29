@@ -13,6 +13,7 @@ struct StatusView: View {
             if let error = model.lastError { HuskNotice(message: error, systemImage: "exclamationmark.triangle").padding(.horizontal, HuskTheme.contentPadding) }
             VStack(spacing: 14) {
                 metricsGrid
+                if model.snapshot.memoryAvailable { memoryBreakdownBar }
                 HStack(spacing: 16) {
                     HuskSearchField(prompt: "Search process name or PID", text: $model.searchText)
                     Picker("Sort processes", selection: $model.sort) {
@@ -41,7 +42,7 @@ struct StatusView: View {
                 .background(Color.huskSurface.opacity(0.92), in: .rect(cornerRadius: HuskTheme.cardRadius))
                 .clipShape(.rect(cornerRadius: HuskTheme.cardRadius))
                 .overlay { if model.filteredProcesses.isEmpty { ContentUnavailableView("No matching processes", systemImage: "waveform.path.ecg", description: Text("Wait for a sample or change your search.")) } }
-                Text("Process CPU is a lifetime average. Host CPU uses interval samples. Memory and disk figures are estimates.")
+                Text("Process CPU is a decaying recent average from ps. Host CPU uses interval samples. Memory and disk figures are estimates.")
                     .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }.padding(.horizontal, HuskTheme.contentPadding).padding(.bottom, HuskTheme.contentPadding)
         }
@@ -70,6 +71,21 @@ struct StatusView: View {
                 progress: s.diskAvailable && s.diskTotalBytes > 0 ? s.diskUsedPercent / 100 : nil, tint: .safeLabel)
             MetricCard(title: "Thermal", value: s.thermalStateDescription, subtitle: "\(s.processCount) processes", progress: nil, tint: .safeLabel)
         }
+    }
+
+    private var memoryBreakdownBar: some View {
+        let s = model.snapshot
+        return HStack(spacing: 16) {
+            Text("Memory breakdown").font(.callout.weight(.medium)).foregroundStyle(.secondary)
+            Spacer()
+            Text("App \(ByteFormat.string(for: Int64(s.memoryAppBytes)))").monospacedDigit()
+            Text("Wired \(ByteFormat.string(for: Int64(s.memoryWiredBytes)))").monospacedDigit()
+            Text("Compressed \(ByteFormat.string(for: Int64(s.memoryCompressedBytes)))").monospacedDigit()
+            Text("Total \(ByteFormat.string(for: Int64(s.memoryTotalBytes)))").monospacedDigit().foregroundStyle(.secondary)
+        }
+        .font(.callout)
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(Color.huskSurface.opacity(0.92), in: .rect(cornerRadius: 12))
     }
 }
 

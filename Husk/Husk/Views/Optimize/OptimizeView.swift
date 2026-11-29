@@ -36,8 +36,12 @@ struct OptimizeView: View {
                 }.padding(HuskTheme.contentPadding)
             }
         }
-        .confirmationDialog("Reset Quick Look cache?", isPresented: Binding(get: { pendingTask != nil }, set: { if !$0 { pendingTask = nil } }), titleVisibility: .visible) {
-            Button("Reset cache") {
+        .confirmationDialog(
+            pendingTask?.confirmTitle ?? "Run maintenance task?",
+            isPresented: Binding(get: { pendingTask != nil }, set: { if !$0 { pendingTask = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(pendingTask?.actionLabel ?? "Run task") {
                 guard let task = pendingTask else { return }
                 pendingTask = nil
                 Task {
@@ -47,6 +51,6 @@ struct OptimizeView: View {
                 }
             }
             Button("Cancel", role: .cancel) { pendingTask = nil }
-        } message: { Text("Generated file previews will be rebuilt as you browse. This runs qlmanage -r cache.") }
+        } message: { Text(pendingTask?.confirmMessage ?? "") }
     }
 }

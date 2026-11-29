@@ -48,7 +48,9 @@ enum ProcessRunner {
                             buffers[index].append(contentsOf: bytes.prefix(min(count, available)))
                             if count > available { truncated = true }
                         } else {
-                            if count == 0 { ended[index] = true }
+                            if count == 0 || (count < 0 && errno != EAGAIN && errno != EINTR) {
+                                ended[index] = true
+                            }
                             break
                         }
                     }
@@ -64,7 +66,17 @@ enum ProcessRunner {
                     break
                 }
                 if !process.isRunning && ended.allSatisfy({ $0 }) { break }
-                usleep(10_000)
+                var pollFDs: [pollfd] = []
+                for index in 0..<2 where !ended[index] {
+                    pollFDs.append(pollfd(fd: handles[index].fileDescriptor, events: Int16(POLLIN), revents: 0))
+                }
+                if !pollFDs.isEmpty {
+                    _ = pollFDs.withUnsafeMutableBufferPointer { buffer in
+                        Darwin.poll(buffer.baseAddress, nfds_t(buffer.count), 25)
+                    }
+                } else {
+                    usleep(5_000)
+                }
             }
             process.waitUntilExit()
             if flag.isCancelled { throw CancellationError() }

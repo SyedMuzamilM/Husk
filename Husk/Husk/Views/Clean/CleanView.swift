@@ -23,6 +23,9 @@ struct CleanView: View {
             RemovalReviewSheet(plan: plan) { frozen in Task { await model.moveSelectionToTrash(frozen) } }
         }
         .sheet(item: $model.removalResult) { RemovalResultSheet(result: $0) }
+        .onChange(of: model.inspectedItem?.id) { _, id in
+            if inspectedID != id { inspectedID = id }
+        }
     }
 
     private var subtitle: String {

@@ -69,6 +69,18 @@ enum CleanTargetCatalog {
             safety: .safe,
             reason: "Simulator caches — regenerable"
         )
+        add(
+            "developer", "Developer", "hammer", "Xcode Previews",
+            (home as NSString).appendingPathComponent("Library/Developer/Xcode/UserData/Previews"),
+            safety: .safe,
+            reason: "SwiftUI canvas preview caches — rebuilt automatically"
+        )
+        add(
+            "developer", "Developer", "hammer", "watchOS DeviceSupport",
+            (home as NSString).appendingPathComponent("Library/Developer/Xcode/watchOS DeviceSupport"),
+            safety: .review,
+            reason: "Watch device symbols — re-downloaded when needed"
+        )
 
         // Package-manager download caches and review-only stores.
         add("package-managers", "Package Managers", "shippingbox", "Homebrew Cache",
@@ -141,6 +153,18 @@ enum CleanTargetCatalog {
         add("package-managers", "Package Managers", "shippingbox", "pip Cache (Home)",
             (home as NSString).appendingPathComponent(".cache/pip"),
             safety: .safe, reason: "Python pip download cache")
+        add("package-managers", "Package Managers", "shippingbox", "Zig Global Cache",
+            (home as NSString).appendingPathComponent(".cache/zig"),
+            safety: .safe, reason: "Zig compiler and package global cache")
+        add("package-managers", "Package Managers", "shippingbox", "Zig Cache (Library)",
+            (home as NSString).appendingPathComponent("Library/Caches/zig"),
+            safety: .safe, reason: "Zig compiler cache")
+        add("package-managers", "Package Managers", "shippingbox", "Go Module Cache",
+            (home as NSString).appendingPathComponent("go/pkg/mod/cache"),
+            safety: .safe, reason: "Go module download cache")
+        add("package-managers", "Package Managers", "shippingbox", "Playwright Browsers",
+            (home as NSString).appendingPathComponent("Library/Caches/ms-playwright"),
+            safety: .review, reason: "Downloaded Playwright test browser binaries")
 
         let support = (lib as NSString).appendingPathComponent("Application Support")
         // Shared explicit AI rules; sessions, models, versions and worktrees never become cache targets.
@@ -149,10 +173,10 @@ enum CleanTargetCatalog {
                 rule.path(home: home), safety: .review, reason: rule.detail)
         }
 
-        add("ai-agents", "AI Agents", "cpu", "Ollama App Cache",
+        add("ai-agents", "AI Caches", "cpu", "Ollama App Cache",
             (home as NSString).appendingPathComponent("Library/Caches/com.electron.ollama"),
             safety: .safe, reason: "Ollama Desktop client cache")
-        add("ai-agents", "AI Agents", "cpu", "LM Studio App Cache",
+        add("ai-agents", "AI Caches", "cpu", "LM Studio App Cache",
             (home as NSString).appendingPathComponent("Library/Caches/lm-studio"),
             safety: .safe, reason: "LM Studio Desktop client cache")
 

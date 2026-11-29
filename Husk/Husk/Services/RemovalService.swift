@@ -7,21 +7,38 @@ actor RemovalService {
     private var completedPlans: [UUID: Date] = [:]
     private let move: (@Sendable (URL) throws -> URL)?
     private let recordHistory: Bool
-    private let activityCheck: @Sendable (String) async -> String?
+    private let customActivityCheck: (@Sendable (String) async -> String?)?
 
     init(recordHistory: Bool = true, move: (@Sendable (URL) throws -> URL)? = nil,
-         activityCheck: @escaping @Sendable (String) async -> String? = { await AIStorageService.removalBlock(for: $0) }) {
+         activityCheck: (@Sendable (String) async -> String?)? = nil) {
         self.recordHistory = recordHistory
         self.move = move
-        self.activityCheck = activityCheck
+        self.customActivityCheck = activityCheck
     }
 
     func prepare(_ candidates: [RemovalCandidate], title: String) async -> RemovalPlan {
         let running = await Self.runningBundleIDs()
         var eligible: [RemovalCandidate] = []
         var activityIssues: [OperationIssue] = []
+        var cachedSnapshot: AIStorageService.Activity?
         for candidate in candidates {
-            if let reason = await activityCheck(candidate.path) {
+            let reason: String?
+            if let customActivityCheck {
+                reason = await customActivityCheck(candidate.path)
+            } else if let rule = AIStorageCatalog.cacheRule(for: candidate.path) {
+                let snapshot: AIStorageService.Activity
+                if let existing = cachedSnapshot {
+                    snapshot = existing
+                } else {
+                    let fresh = await AIStorageService.activitySnapshot()
+                    cachedSnapshot = fresh
+                    snapshot = fresh
+                }
+                reason = snapshot.blockedReason(for: rule)
+            } else {
+                reason = nil
+            }
+            if let reason {
                 activityIssues.append(OperationIssue(path: candidate.path, message: reason))
             } else { eligible.append(candidate) }
         }
@@ -45,7 +62,13 @@ actor RemovalService {
             aggregate.skipped = plan.skipped
             for entry in plan.entries {
                 if Task.isCancelled || flag.isCancelled { aggregate.cancelled = true; break }
-                if let reason = await activityCheck(entry.path) {
+                let blockReason: String?
+                if let customActivityCheck {
+                    blockReason = await customActivityCheck(entry.path)
+                } else {
+                    blockReason = await AIStorageService.removalBlock(for: entry.path)
+                }
+                if let reason = blockReason {
                     aggregate.failures.append((entry.path, reason)); continue
                 }
                 let running = await Self.runningBundleIDs()
