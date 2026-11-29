@@ -54,4 +54,7 @@ struct OptimizeTask: Identifiable, Hashable, Sendable {
     let detail: String
     let systemImage: String
     let needsAdmin: Bool
+    var confirmTitle: String = ""
+    var confirmMessage: String = ""
+    var actionLabel: String = "Run task"
 }

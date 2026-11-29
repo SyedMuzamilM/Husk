@@ -57,7 +57,7 @@ struct SettingsView: View {
                         Button("Remove") { roots.removeAll { $0 == path }; savePaths() }
                     }
                 }
-                Button("Add project folder…") { choosePath { roots = Array(Set(roots + [$0])).sorted(); savePaths() } }
+                Button("Add project folder…") { choosePath(canChooseFiles: false) { roots = Array(Set(roots + [$0])).sorted(); savePaths() } }
             }
             Section("Local operation history") {
                 Toggle("Keep up to 100 operations for 30 days", isOn: $keepHistory)
@@ -71,7 +71,16 @@ struct SettingsView: View {
                 ForEach(records) { record in
                     DisclosureGroup(record.title + " · " + record.date.formatted()) {
                         ForEach(record.destinations) { item in
-                            Text(item.originalPath + "\nTrash: " + item.trashPath).font(.callout.monospaced()).textSelection(.enabled)
+                            HStack(alignment: .top) {
+                                Text(item.originalPath + "\nTrash: " + item.trashPath)
+                                    .font(.callout.monospaced()).textSelection(.enabled)
+                                Spacer()
+                                if FileManager.default.fileExists(atPath: item.trashPath) {
+                                    Button("Reveal") {
+                                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: item.trashPath)])
+                                    }.controlSize(.small)
+                                }
+                            }
                         }
                         ForEach(record.issues) { Text($0.path + "\n" + $0.message).font(.caption).textSelection(.enabled) }
                     }
@@ -118,10 +127,10 @@ struct SettingsView: View {
         UserDefaults.standard.set(roots, forKey: "husk.projectRoots")
         Task { await SizeCache.shared.clear() }
     }
-    private func choosePath(_ selected: (String) -> Void) {
+    private func choosePath(canChooseFiles: Bool = true, _ selected: (String) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
-        panel.canChooseFiles = true
+        panel.canChooseFiles = canChooseFiles
         if panel.runModal() == .OK, let url = panel.url { selected(PathSafety.canonicalPath(url.path)) }
     }
     private func clearHistory() {

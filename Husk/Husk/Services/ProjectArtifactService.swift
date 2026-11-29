@@ -19,7 +19,8 @@ enum ProjectArtifactService {
     static let manifests: [String: [String]] = [
         ".next": ["package.json"], ".nuxt": ["package.json"], ".turbo": ["package.json"],
         ".parcel-cache": ["package.json"], ".mypy_cache": ["pyproject.toml"],
-        ".pytest_cache": ["pyproject.toml"], ".dart_tool": ["pubspec.yaml"]
+        ".pytest_cache": ["pyproject.toml"], ".dart_tool": ["pubspec.yaml"],
+        ".zig-cache": ["build.zig"], ".svelte-kit": ["package.json"]
     ]
     static var artifactNames: Set<String> { Set(manifests.keys) }
 

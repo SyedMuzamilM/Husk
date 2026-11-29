@@ -51,6 +51,7 @@ final class CleanViewModel {
     private(set) var itemCount = 0
     private(set) var storageSummary = StorageMapSummary(items: [])
     private(set) var isPreparingRemoval = false
+    private(set) var hasCompletedScan = false
 
     private func rebuildIndex() {
         allItems = categories.flatMap(\.items)
@@ -130,6 +131,7 @@ final class CleanViewModel {
                 }
                 guard let self, generation == run, !Task.isCancelled else { return }
                 lastResult = result
+                hasCompletedScan = true
                 categories = result.categories
                 phase = .ready
                 scanTask = nil

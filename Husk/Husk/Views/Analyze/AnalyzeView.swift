@@ -41,7 +41,7 @@ struct AnalyzeView: View {
             }
             VStack(spacing: 14) {
                 StorageSummaryView(capacity: model.capacity, summary: cleanup.storageSummary,
-                    measuredBytes: mappedBytes, hasCleanupScan: !cleanup.categories.isEmpty || cleanup.lastResult != nil)
+                    measuredBytes: mappedBytes, hasCleanupScan: cleanup.hasCompletedScan || !cleanup.categories.isEmpty || cleanup.lastResult != nil)
                 HStack(alignment: .top, spacing: 14) {
                     explorer.frame(maxWidth: .infinity, maxHeight: .infinity)
                     StorageRecommendationsView(model: cleanup) { item in
